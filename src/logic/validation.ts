@@ -8,6 +8,14 @@ export function parseSymbolsInput(rawInput: string): string[] {
     .filter((s) => s.length > 0);
 }
 
+/** The first of q0, q1, q2… that no state is using. */
+export function nextStateName(states: FSMState[]): string {
+  const used = new Set(states.map((s) => s.name.toLowerCase()));
+  let i = 0;
+  while (used.has(`q${i}`)) i++;
+  return `q${i}`;
+}
+
 export function isValidStateName(name: string, stateId: string, existingStates: FSMState[]): { valid: boolean; message?: string } {
   const trimmed = name.trim();
   if (!trimmed) {

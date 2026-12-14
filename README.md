@@ -2,6 +2,20 @@
 
 StateSmith is an interactive web-based studio for designing, visualizing, analyzing, and simulating Finite-State Machines (FSMs). It provides a visual environment for creating states and transitions, testing input sequences, and understanding machine behavior.
 
+## Screenshots
+
+**Simulation:** the reached accepting state turns green.
+
+![An accepted input string with the final state highlighted in green](docs/screenshots/simulation.png)
+
+**Non-deterministic simulation:** every possible state is active at once.
+
+![Three states of a non-deterministic machine highlighted together](docs/screenshots/nfa-simulation.png)
+
+**Conversion Lab:** NFA to DFA, one transition at a time.
+
+![The subset construction shown as a growing diagram and table](docs/screenshots/conversion-lab.png)
+
 ## Features
 
 - **Visual FSM Designer:** Create and connect states and transitions using an interactive canvas.
@@ -14,6 +28,12 @@ StateSmith is an interactive web-based studio for designing, visualizing, analyz
 - **Import and Export:** Use the available import/export functionality to save or load machine definitions.
 - **Validation:** Check machine definitions for structural or configuration issues.
 - **Simulation Trace:** Follow execution history to understand how the machine processes inputs.
+
+## Results
+
+- **Correctness:** for 300 randomly generated NFAs, the converted DFA and the minimised DFA accept exactly the same strings as the original, checked on every string up to length 6.
+- **Defects found and fixed:** non-deterministic machines were judged by the first matching transition only, two example machines could not read their multi-character symbols, and **Step** started an automatic run.
+- **Limit:** conversion stops at 64 DFA states, because the subset construction can grow exponentially.
 
 ## Tech Stack
 

@@ -19,6 +19,7 @@ import { StateNode, type StateNodeData } from './StateNode';
 import { CustomEdge, type CustomEdgeData } from './CustomEdge';
 import type { FSMMachine, FSMState, FSMTransition } from '../../types/machine';
 import { Plus, Sparkles } from 'lucide-react';
+import { nextStateName } from '../../logic/validation';
 
 interface FSMCanvasProps {
   machine: FSMMachine;
@@ -235,7 +236,7 @@ export const FSMCanvas: React.FC<FSMCanvasProps> = ({
 
   const handleAddState = () => {
     const nextIndex = machine.states.length;
-    const name = `q${nextIndex}`;
+    const name = nextStateName(machine.states);
     const id = `q${Date.now().toString().slice(-4)}`;
     const isInitial = machine.states.length === 0;
 

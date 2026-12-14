@@ -1,6 +1,7 @@
 import React from 'react';
 import { Plus, Play, CheckCircle, HelpCircle, Layers, Trash2 } from 'lucide-react';
 import type { FSMMachine } from '../../types/machine';
+import { nextStateName } from '../../logic/validation';
 
 interface ToolsPanelProps {
   machine: FSMMachine;
@@ -30,7 +31,7 @@ export const ToolsPanel: React.FC<ToolsPanelProps> = ({
           className="w-full flex items-center justify-center gap-2 bg-indigo-600 hover:bg-indigo-500 text-white font-medium text-xs py-2.5 px-3 rounded-lg shadow-md shadow-indigo-600/20 transition-all hover:scale-[1.02] cursor-pointer"
         >
           <Plus className="w-4 h-4 stroke-[2.5]" />
-          <span>Add State (q{machine.states.length})</span>
+          <span>Add State ({nextStateName(machine.states)})</span>
         </button>
 
         <div className="space-y-2">

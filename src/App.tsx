@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import type { FSMMachine, SimulationState, FSMState } from './types/machine';
 import { PRESET_EXAMPLES, type MachineExample } from './data/examples';
 import { initSimulation, stepForward } from './logic/simulator';
+import { nextStateName } from './logic/validation';
 import { ConversionLab } from './components/Conversion/ConversionLab';
 
 // Components
@@ -75,7 +76,7 @@ export const App: React.FC = () => {
 
   const handleAddState = () => {
     const nextIndex = machine.states.length;
-    const name = `q${nextIndex}`;
+    const name = nextStateName(machine.states);
     const id = `q${Date.now().toString().slice(-4)}`;
     const isInitial = machine.states.length === 0;
 
