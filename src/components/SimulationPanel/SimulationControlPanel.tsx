@@ -10,6 +10,7 @@ import {
   Terminal,
 } from 'lucide-react';
 import confetti from 'canvas-confetti';
+import { formatStates } from '../../logic/simulator';
 import type { FSMMachine, SimulationState } from '../../types/machine';
 import { clsx } from 'clsx';
 
@@ -48,7 +49,11 @@ export const SimulationControlPanel: React.FC<SimulationControlPanelProps> = ({
     previousStatus.current = simState.status;
   }, [simState.status]);
 
-  const currentStateObj = machine.states.find((s) => s.id === simState.currentStateId);
+  const currentStates = formatStates(machine, simState.currentStateIds);
+  const acceptedStates = formatStates(
+    machine,
+    simState.currentStateIds.filter((id) => machine.acceptingStateIds.includes(id))
+  );
 
   return (
     <div className="bg-slate-900 border border-slate-800 rounded-xl p-4 shadow-xl space-y-4 select-none">
@@ -91,17 +96,17 @@ export const SimulationControlPanel: React.FC<SimulationControlPanelProps> = ({
         </div>
       </div>
 
-      {simState.inputString.length > 0 && (
+      {simState.tokens.length > 0 && (
         <div className="space-y-1">
           <div className="text-[11px] text-slate-400 font-semibold flex items-center justify-between">
             <span>Symbol Progress</span>
             <span className="font-mono text-slate-400">
-              Step {simState.currentIndex} / {simState.inputString.length}
+              Step {simState.currentIndex} / {simState.tokens.length}
             </span>
           </div>
 
           <div className="flex items-center gap-1 bg-slate-950 p-2 rounded-lg border border-slate-800 overflow-x-auto font-mono text-sm">
-            {simState.inputString.split('').map((char, index) => {
+            {simState.tokens.map((char, index) => {
               const isProcessed = index < simState.currentIndex;
               const isCurrent = index === simState.currentIndex && simState.status !== 'accepted' && simState.status !== 'rejected';
 
@@ -109,7 +114,7 @@ export const SimulationControlPanel: React.FC<SimulationControlPanelProps> = ({
                 <div
                   key={index}
                   className={clsx(
-                    'min-w-[28px] h-7 flex items-center justify-center rounded font-bold transition-all duration-200',
+                    'min-w-[28px] px-1 h-7 flex items-center justify-center rounded font-bold transition-all duration-200',
                     isCurrent && 'bg-sky-500 text-slate-950 ring-2 ring-sky-400 scale-110 shadow-lg shadow-sky-500/40',
                     isProcessed && 'bg-slate-800 text-slate-500 line-through',
                     !isCurrent && !isProcessed && 'bg-slate-900 text-slate-300 border border-slate-800'
@@ -119,7 +124,7 @@ export const SimulationControlPanel: React.FC<SimulationControlPanelProps> = ({
                 </div>
               );
             })}
-            {simState.currentIndex >= simState.inputString.length && (
+            {simState.currentIndex >= simState.tokens.length && (
               <span className="text-xs font-mono text-emerald-400 ml-1 bg-emerald-500/10 px-1.5 py-0.5 rounded border border-emerald-500/30">
                 ε (End)
               </span>
@@ -176,7 +181,7 @@ export const SimulationControlPanel: React.FC<SimulationControlPanelProps> = ({
                   ✓ ACCEPTED
                 </span>
                 <span className="text-[10px] bg-emerald-500/20 text-emerald-300 px-1.5 py-0.5 rounded font-mono">
-                  State: {currentStateObj?.name}
+                  State: {acceptedStates}
                 </span>
               </div>
               <p className="text-xs text-emerald-200/90 mt-1 leading-relaxed">
@@ -202,11 +207,11 @@ export const SimulationControlPanel: React.FC<SimulationControlPanelProps> = ({
           </div>
         )}
 
-        {simState.status === 'idle' && (
+        {(simState.status === 'idle' || simState.status === 'paused' || simState.status === 'running') && (
           <div className="bg-slate-950 p-2.5 rounded-lg border border-slate-800 text-xs text-slate-400 flex items-center justify-between font-mono">
-            <span>Current State:</span>
+            <span>{simState.currentStateIds.length > 1 ? 'Current States:' : 'Current State:'}</span>
             <span className="font-bold text-sky-400 bg-sky-500/10 px-2 py-0.5 rounded border border-sky-500/20">
-              {currentStateObj?.name || 'q0'}
+              {currentStates}
             </span>
           </div>
         )}

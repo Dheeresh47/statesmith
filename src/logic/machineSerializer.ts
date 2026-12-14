@@ -1,5 +1,5 @@
-import type { FSMMachine } from '../types/machine';
-import { validateMachineStructure } from './validation';
+import type { FSMMachine } from '../types/machine.ts';
+import { validateMachineStructure } from './validation.ts';
 
 export function exportMachineToJSON(machine: FSMMachine): string {
   const exportData = {

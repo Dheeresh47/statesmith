@@ -23,17 +23,17 @@ import { Plus, Sparkles } from 'lucide-react';
 interface FSMCanvasProps {
   machine: FSMMachine;
   onUpdateMachine: (updated: FSMMachine) => void;
-  activeStateId: string | null;
-  activeTransitionId: string | null;
-  isRejectedState?: boolean;
+  activeStateIds: string[];
+  activeTransitionIds: string[];
+  outcome: 'accepted' | 'rejected' | null;
 }
 
 export const FSMCanvas: React.FC<FSMCanvasProps> = ({
   machine,
   onUpdateMachine,
-  activeStateId,
-  activeTransitionId,
-  isRejectedState = false,
+  activeStateIds,
+  activeTransitionIds,
+  outcome,
 }) => {
   const nodeTypes: NodeTypes = useMemo(() => ({ stateNode: StateNode as any }), []);
   const edgeTypes: EdgeTypes = useMemo(() => ({ customEdge: CustomEdge as any }), []);
@@ -47,8 +47,11 @@ export const FSMCanvas: React.FC<FSMCanvasProps> = ({
         name: st.name,
         isInitial: st.id === machine.initialStateId,
         isAccepting: machine.acceptingStateIds.includes(st.id),
-        isActive: activeStateId === st.id,
-        isRejectedState: activeStateId === st.id && isRejectedState,
+        // On success, only the accepting states that were reached light up.
+        isActive:
+          activeStateIds.includes(st.id) &&
+          (outcome !== 'accepted' || machine.acceptingStateIds.includes(st.id)),
+        outcome,
         onSetInitial: (id) => {
           onUpdateMachine({
             ...machine,
@@ -89,7 +92,7 @@ export const FSMCanvas: React.FC<FSMCanvasProps> = ({
         data: nodeData,
       };
     });
-  }, [machine, activeStateId, isRejectedState, onUpdateMachine]);
+  }, [machine, activeStateIds, outcome, onUpdateMachine]);
 
   const transitionPairsMap = useMemo(() => {
     const map = new Set<string>();
@@ -103,11 +106,13 @@ export const FSMCanvas: React.FC<FSMCanvasProps> = ({
     return machine.transitions.map((tr) => {
       const isBiDirectional =
         tr.source !== tr.target && transitionPairsMap.has(`${tr.target}->${tr.source}`);
-      const isActive = activeTransitionId === tr.id;
+      const isActive = activeTransitionIds.includes(tr.id);
+      const activeColor = outcome === 'accepted' ? '#34d399' : outcome === 'rejected' ? '#fb7185' : '#38bdf8';
 
       const edgeData: CustomEdgeData = {
         symbols: tr.symbols,
         isActive,
+        activeColor,
         isBiDirectional,
         onEditSymbols: (edgeId, newSymbols) => {
           onUpdateMachine({
@@ -133,11 +138,11 @@ export const FSMCanvas: React.FC<FSMCanvasProps> = ({
           type: MarkerType.ArrowClosed,
           width: 18,
           height: 18,
-          color: isActive ? '#38bdf8' : '#64748b',
+          color: isActive ? activeColor : '#64748b',
         },
       };
     });
-  }, [machine, activeTransitionId, transitionPairsMap, onUpdateMachine]);
+  }, [machine, activeTransitionIds, outcome, transitionPairsMap, onUpdateMachine]);
 
   const onNodesChange: OnNodesChange = useCallback(
     (changes) => {
@@ -261,6 +266,9 @@ export const FSMCanvas: React.FC<FSMCanvasProps> = ({
         onEdgesChange={onEdgesChange}
         onConnect={onConnect}
         fitView
+        // Lets large converted machines fit on screen.
+        minZoom={0.2}
+        fitViewOptions={{ padding: 0.2, maxZoom: 1.5 }}
         snapToGrid
         snapGrid={[15, 15]}
         defaultEdgeOptions={{ type: 'customEdge' }}
@@ -323,7 +331,7 @@ export const FSMCanvas: React.FC<FSMCanvasProps> = ({
                 className="w-full bg-slate-950 border border-slate-700 focus:border-indigo-500 text-indigo-200 text-sm font-mono rounded-lg px-3 py-2 focus:outline-none"
               />
               <p className="text-[11px] text-slate-500 mt-1">
-                Multiple symbols will all trigger this transition.
+                Multiple symbols will all trigger this transition. Type ε for an empty move.
               </p>
             </div>
 

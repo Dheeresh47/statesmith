@@ -7,6 +7,7 @@ import {
   FilePlus,
   Sparkles,
   ChevronDown,
+  Wand2,
 } from 'lucide-react';
 import { PRESET_EXAMPLES, type MachineExample } from '../../data/examples';
 
@@ -17,6 +18,7 @@ interface HeaderNavbarProps {
   onOpenImport: () => void;
   onOpenExport: () => void;
   currentExampleId?: string;
+  onOpenConvert: () => void;
 }
 
 export const HeaderNavbar: React.FC<HeaderNavbarProps> = ({
@@ -26,6 +28,7 @@ export const HeaderNavbar: React.FC<HeaderNavbarProps> = ({
   onOpenImport,
   onOpenExport,
   currentExampleId,
+  onOpenConvert,
 }) => {
   return (
     <header className="w-full bg-slate-900 border-b border-slate-800 px-4 py-2.5 flex items-center justify-between shadow-md z-40 select-none">
@@ -42,6 +45,15 @@ export const HeaderNavbar: React.FC<HeaderNavbarProps> = ({
       </div>
 
       <div className="flex items-center gap-2">
+        <button
+          onClick={onOpenConvert}
+          title="Convert to DFA or minimise, step by step"
+          className="flex items-center gap-1.5 bg-gradient-to-r from-indigo-600 to-sky-600 hover:from-indigo-500 hover:to-sky-500 text-white text-xs font-semibold px-3 py-1.5 rounded-lg shadow-md shadow-indigo-600/30 transition-all hover:scale-105 cursor-pointer"
+        >
+          <Wand2 className="w-3.5 h-3.5" />
+          <span>Convert</span>
+        </button>
+
         <div className="relative group">
           <div className="flex items-center gap-2 bg-slate-950 border border-slate-700 hover:border-slate-500 rounded-lg px-3 py-1.5 text-xs text-slate-200 cursor-pointer transition-colors shadow-sm">
             <Sparkles className="w-3.5 h-3.5 text-amber-400" />

@@ -1,17 +1,10 @@
-import type { FSMMachine, MachineAnalysisResult, ValidationIssue } from '../types/machine';
+import type { FSMMachine, MachineAnalysisResult, ValidationIssue } from '../types/machine.ts';
+import { EPSILON, getAlphabet, isEpsilonTransition } from './automata.ts';
 
 export function analyzeMachine(machine: FSMMachine): MachineAnalysisResult {
   const issues: ValidationIssue[] = [];
 
-  const alphabetSet = new Set<string>();
-  machine.transitions.forEach((t) => {
-    t.symbols.forEach((sym) => {
-      if (sym.trim() !== '') {
-        alphabetSet.add(sym.trim());
-      }
-    });
-  });
-  const alphabet = Array.from(alphabetSet).sort();
+  const alphabet = getAlphabet(machine);
 
   const initialState = machine.states.find((s) => s.id === machine.initialStateId) || null;
   const acceptingStates = machine.states.filter((s) => machine.acceptingStateIds.includes(s.id));
@@ -115,10 +108,21 @@ export function analyzeMachine(machine: FSMMachine): MachineAnalysisResult {
     const symbolMap: Record<string, string[]> = {};
 
     const outgoing = machine.transitions.filter((t) => t.source === state.id);
+    if (outgoing.some(isEpsilonTransition)) {
+      isDeterministic = false;
+      nondeterministicReason = `State "${state.name}" has an ε-transition.`;
+      issues.push({
+        id: `nfa-epsilon-${state.id}`,
+        type: 'warning',
+        message: `Non-deterministic: State "${state.name}" has an ε-transition.`,
+        stateId: state.id,
+      });
+    }
+
     outgoing.forEach((t) => {
-      t.symbols.forEach((sym) => {
+      t.symbols.filter((sym) => sym !== EPSILON).forEach((sym) => {
         if (!symbolMap[sym]) symbolMap[sym] = [];
-        symbolMap[sym].push(t.target);
+        if (!symbolMap[sym].includes(t.target)) symbolMap[sym].push(t.target);
       });
     });
 

@@ -1,202 +1,127 @@
-import type { FSMMachine, SimulationState, StepTrace } from '../types/machine';
+import type { FSMMachine, SimulationState, StepTrace } from '../types/machine.ts';
+import { epsilonClosure, getAlphabet, readSymbol, tokenizeInput } from './automata.ts';
 
-export function initSimulation(machine: FSMMachine, inputString: string): SimulationState {
+/** "q1" for one state, "{q0, q1}" for several. */
+export function formatStates(machine: FSMMachine, ids: string[]): string {
+  const names = ids.map((id) => machine.states.find((s) => s.id === id)?.name ?? id);
+  return names.length === 1 ? names[0] : `{${names.join(', ')}}`;
+}
+
+const isAccepting = (machine: FSMMachine, ids: string[]) =>
+  ids.some((id) => machine.acceptingStateIds.includes(id));
+
+export function initSimulation(machine: FSMMachine, inputString: string, speedMs = 800): SimulationState {
+  const tokens = tokenizeInput(inputString, getAlphabet(machine));
+  const base = { inputString, tokens, currentIndex: 0, speedMs };
   const initialState = machine.states.find((s) => s.id === machine.initialStateId);
 
-  if (!machine.initialStateId || !initialState) {
+  if (!initialState) {
     return {
-      inputString,
-      currentIndex: 0,
-      currentStateId: null,
+      ...base,
+      currentStateIds: [],
       status: 'rejected',
-      activeTransitionId: null,
+      activeTransitionIds: [],
       history: [],
-      speedMs: 800,
       rejectionReason: 'No initial state defined for this machine.',
     };
   }
 
-  if (inputString.trim().length === 0) {
-    const isAccepted = machine.acceptingStateIds.includes(initialState.id);
-    return {
-      inputString: '',
-      currentIndex: 0,
-      currentStateId: initialState.id,
-      status: isAccepted ? 'accepted' : 'rejected',
-      activeTransitionId: null,
-      history: [
-        {
-          stepIndex: 0,
-          currentStateId: initialState.id,
-          symbolProcessed: null,
-          transitionId: null,
-          nextStateId: null,
-          remainingInput: 'ε (empty string)',
-          isAccepted,
-          reason: isAccepted
-            ? `Empty string accepted at initial state "${initialState.name}".`
-            : `Empty string rejected: initial state "${initialState.name}" is not an accepting state.`,
-        },
-      ],
-      speedMs: 800,
-      rejectionReason: isAccepted
-        ? undefined
-        : `Initial state "${initialState.name}" is not accepting for empty string.`,
-    };
-  }
-
-  const initialTrace: StepTrace = {
+  const start = epsilonClosure(machine, [initialState.id]);
+  const trace: StepTrace = {
     stepIndex: 0,
-    currentStateId: initialState.id,
+    currentStateIds: start.stateIds,
     symbolProcessed: null,
-    transitionId: null,
-    nextStateId: null,
-    remainingInput: inputString,
+    transitionIds: start.transitionIds,
+    nextStateIds: [],
+    remainingInput: tokens.length > 0 ? inputString : 'ε (empty string)',
     isAccepted: null,
   };
+  const state: SimulationState = {
+    ...base,
+    currentStateIds: start.stateIds,
+    status: 'idle',
+    activeTransitionIds: start.transitionIds,
+    history: [trace],
+  };
+
+  if (tokens.length > 0) return state;
+
+  const accepted = isAccepting(machine, start.stateIds);
+  const where = formatStates(machine, start.stateIds);
+  trace.isAccepted = accepted;
+  trace.reason = accepted
+    ? `Empty string accepted at initial state ${where}.`
+    : `Empty string rejected: initial state ${where} is not accepting.`;
 
   return {
-    inputString,
-    currentIndex: 0,
-    currentStateId: initialState.id,
-    status: 'idle',
-    activeTransitionId: null,
-    history: [initialTrace],
-    speedMs: 800,
+    ...state,
+    status: accepted ? 'accepted' : 'rejected',
+    rejectionReason: accepted ? undefined : trace.reason,
   };
 }
 
 export function stepForward(machine: FSMMachine, state: SimulationState): SimulationState {
-  if (state.status === 'accepted' || state.status === 'rejected') {
-    return state;
-  }
+  if (state.status === 'accepted' || state.status === 'rejected') return state;
+  if (state.currentIndex >= state.tokens.length) return state;
 
-  const currentState = machine.states.find((s) => s.id === state.currentStateId);
-  if (!currentState) {
+  const symbol = state.tokens[state.currentIndex];
+  const next = readSymbol(machine, state.currentStateIds, symbol);
+  const step = {
+    stepIndex: state.history.length,
+    currentStateIds: state.currentStateIds,
+    symbolProcessed: symbol,
+    transitionIds: next.transitionIds,
+    nextStateIds: next.stateIds,
+  };
+
+  if (next.stateIds.length === 0) {
+    const reason = `No transition defined from ${formatStates(machine, state.currentStateIds)} on symbol '${symbol}'.`;
     return {
       ...state,
       status: 'rejected',
-      rejectionReason: 'Invalid simulation state: current state does not exist.',
-    };
-  }
-
-  if (state.currentIndex >= state.inputString.length) {
-    const isAccepted = machine.acceptingStateIds.includes(currentState.id);
-    const finalStatus = isAccepted ? 'accepted' : 'rejected';
-    const reason = isAccepted
-      ? `String successfully processed. Ended in accepting state "${currentState.name}".`
-      : `String processed. Machine halted in non-accepting state "${currentState.name}".`;
-
-    return {
-      ...state,
-      status: finalStatus,
-      activeTransitionId: null,
-      rejectionReason: isAccepted ? undefined : reason,
-      history: [
-        ...state.history,
-        {
-          stepIndex: state.history.length,
-          currentStateId: currentState.id,
-          symbolProcessed: null,
-          transitionId: null,
-          nextStateId: currentState.id,
-          remainingInput: 'ε (complete)',
-          isAccepted,
-          reason,
-        },
-      ],
-    };
-  }
-
-  const currentSymbol = state.inputString[state.currentIndex];
-  const remainingInput = state.inputString.slice(state.currentIndex + 1);
-
-  const matchingTransition = machine.transitions.find(
-    (t) => t.source === currentState.id && t.symbols.includes(currentSymbol)
-  );
-
-  if (!matchingTransition) {
-    const reason = `No transition defined from state "${currentState.name}" on symbol '${currentSymbol}'.`;
-    return {
-      ...state,
-      status: 'rejected',
-      activeTransitionId: null,
+      activeTransitionIds: [],
       rejectionReason: reason,
       history: [
         ...state.history,
-        {
-          stepIndex: state.history.length,
-          currentStateId: currentState.id,
-          symbolProcessed: currentSymbol,
-          transitionId: null,
-          nextStateId: null,
-          remainingInput: state.inputString.slice(state.currentIndex),
-          isAccepted: false,
-          reason,
-        },
+        { ...step, remainingInput: state.tokens.slice(state.currentIndex).join(' '), isAccepted: false, reason },
       ],
     };
   }
 
-  const nextState = machine.states.find((s) => s.id === matchingTransition.target);
-  if (!nextState) {
-    return {
-      ...state,
-      status: 'rejected',
-      rejectionReason: `Target state for transition does not exist.`,
-    };
-  }
-
-  const nextIndex = state.currentIndex + 1;
-  const isLastSymbol = nextIndex === state.inputString.length;
-
-  let newStatus: SimulationState['status'] = 'running';
-  let isAccepted: boolean | null = null;
-  let reason: string | undefined = undefined;
-
-  if (isLastSymbol) {
-    const endStateAccepting = machine.acceptingStateIds.includes(nextState.id);
-    newStatus = endStateAccepting ? 'accepted' : 'rejected';
-    isAccepted = endStateAccepting;
-    reason = endStateAccepting
-      ? `Reached accepting state "${nextState.name}" on symbol '${currentSymbol}'.`
-      : `Ended in non-accepting state "${nextState.name}" on symbol '${currentSymbol}'.`;
-  }
-
-  const newStepTrace: StepTrace = {
-    stepIndex: state.history.length,
-    currentStateId: currentState.id,
-    symbolProcessed: currentSymbol,
-    transitionId: matchingTransition.id,
-    nextStateId: nextState.id,
-    remainingInput: remainingInput || 'ε',
-    isAccepted,
-    reason,
-  };
+  const currentIndex = state.currentIndex + 1;
+  const finished = currentIndex === state.tokens.length;
+  const accepted = finished ? isAccepting(machine, next.stateIds) : null;
+  const where = formatStates(machine, next.stateIds);
+  const reason = !finished
+    ? undefined
+    : accepted
+    ? `Reached accepting state ${where} on symbol '${symbol}'.`
+    : `Ended in non-accepting state ${where} on symbol '${symbol}'.`;
 
   return {
     ...state,
-    currentIndex: nextIndex,
-    currentStateId: nextState.id,
-    activeTransitionId: matchingTransition.id,
-    status: newStatus,
-    rejectionReason: newStatus === 'rejected' ? reason : undefined,
-    history: [...state.history, newStepTrace],
+    currentIndex,
+    currentStateIds: next.stateIds,
+    activeTransitionIds: next.transitionIds,
+    // A manual step from a stopped machine pauses; only "Run" keeps it running.
+    status: finished ? (accepted ? 'accepted' : 'rejected') : state.status === 'running' ? 'running' : 'paused',
+    rejectionReason: accepted === false ? reason : undefined,
+    history: [
+      ...state.history,
+      {
+        ...step,
+        remainingInput: state.tokens.slice(currentIndex).join(' ') || 'ε',
+        isAccepted: accepted,
+        reason,
+      },
+    ],
   };
 }
 
 export function runFullSimulation(machine: FSMMachine, inputString: string): { finalState: SimulationState; trace: StepTrace[] } {
   let simState = initSimulation(machine, inputString);
-  let steps = 0;
-  const maxSteps = inputString.length + 5;
-
-  while ((simState.status === 'idle' || simState.status === 'running') && steps < maxSteps) {
+  for (let i = 0; i < simState.tokens.length; i++) {
     simState = stepForward(machine, simState);
-    steps++;
   }
-
-  return {
-    finalState: simState,
-    trace: simState.history,
-  };
+  return { finalState: simState, trace: simState.history };
 }

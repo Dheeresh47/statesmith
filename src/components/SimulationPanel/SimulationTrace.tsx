@@ -1,6 +1,7 @@
 import React from 'react';
 import type { StepTrace, FSMMachine } from '../../types/machine';
 import { ArrowRight, History, Check, X } from 'lucide-react';
+import { formatStates } from '../../logic/simulator';
 
 interface SimulationTraceProps {
   machine: FSMMachine;
@@ -37,15 +38,14 @@ export const SimulationTrace: React.FC<SimulationTraceProps> = ({ machine, histo
             </thead>
             <tbody className="divide-y divide-slate-800/60">
               {history.map((step, idx) => {
-                const currState = machine.states.find((s) => s.id === step.currentStateId);
-                const nextState = machine.states.find((s) => s.id === step.nextStateId);
+                const nextStates = step.nextStateIds.length > 0 ? formatStates(machine, step.nextStateIds) : null;
 
                 return (
                   <tr key={idx} className="hover:bg-slate-850/50 transition-colors">
                     <td className="p-2 text-slate-500">#{step.stepIndex}</td>
                     <td className="p-2">
                       <span className="font-bold text-sky-400 bg-sky-500/10 px-1.5 py-0.5 rounded border border-sky-500/20">
-                        {currState?.name || step.currentStateId}
+                        {formatStates(machine, step.currentStateIds)}
                       </span>
                     </td>
                     <td className="p-2 text-center">
@@ -58,19 +58,21 @@ export const SimulationTrace: React.FC<SimulationTraceProps> = ({ machine, histo
                       )}
                     </td>
                     <td className="p-2 text-center">
-                      {nextState ? (
+                      {nextStates ? (
                         <div className="inline-flex items-center gap-1 text-slate-300">
                           <ArrowRight className="w-3 h-3 text-indigo-400" />
-                          <span className="font-bold text-indigo-300">{nextState.name}</span>
+                          <span className="font-bold text-indigo-300">{nextStates}</span>
                         </div>
                       ) : step.isAccepted === false ? (
                         <span className="text-rose-400 text-[11px] font-sans flex items-center justify-center gap-1">
                           <X className="w-3 h-3" /> Trap / Halt
                         </span>
-                      ) : (
+                      ) : step.isAccepted ? (
                         <span className="text-emerald-400 text-[11px] font-sans flex items-center justify-center gap-1">
                           <Check className="w-3 h-3" /> Accepted
                         </span>
+                      ) : (
+                        <span className="text-slate-600 text-[11px]">—</span>
                       )}
                     </td>
                     <td className="p-2 text-right text-slate-400">

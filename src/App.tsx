@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import type { FSMMachine, SimulationState, FSMState } from './types/machine';
 import { PRESET_EXAMPLES, type MachineExample } from './data/examples';
 import { initSimulation, stepForward } from './logic/simulator';
+import { ConversionLab } from './components/Conversion/ConversionLab';
 
 // Components
 import { HeaderNavbar } from './components/Toolbar/HeaderNavbar';
@@ -31,6 +32,9 @@ export const App: React.FC = () => {
   const [bottomTab, setBottomTab] = useState<'table' | 'analysis' | 'trace'>('table');
 
   const [isExamplesModalOpen, setIsExamplesModalOpen] = useState(false);
+  const [isLabOpen, setIsLabOpen] = useState(false);
+  // Changing this remounts the canvas so a newly loaded machine is fitted into view.
+  const [canvasVersion, setCanvasVersion] = useState(0);
   const [importExportModal, setImportExportModal] = useState<{ isOpen: boolean; mode: 'import' | 'export' }>({
     isOpen: false,
     mode: 'import',
@@ -52,12 +56,21 @@ export const App: React.FC = () => {
   const handleSelectExample = (example: MachineExample) => {
     setCurrentExampleId(example.id);
     setMachine(example.machine);
-    setSimState(initSimulation(example.machine, example.defaultInput));
+    setSimState(initSimulation(example.machine, example.defaultInput, simState.speedMs));
+    setCanvasVersion((v) => v + 1);
+  };
+
+  const handleLoadConverted = (converted: FSMMachine) => {
+    setIsLabOpen(false);
+    setCurrentExampleId('');
+    setMachine(converted);
+    setSimState(initSimulation(converted, simState.inputString, simState.speedMs));
+    setCanvasVersion((v) => v + 1);
   };
 
   const handleUpdateMachine = (updated: FSMMachine) => {
     setMachine(updated);
-    setSimState(initSimulation(updated, simState.inputString));
+    setSimState(initSimulation(updated, simState.inputString, simState.speedMs));
   };
 
   const handleAddState = () => {
@@ -130,12 +143,12 @@ export const App: React.FC = () => {
   };
 
   const handleInputChange = (newInput: string) => {
-    setSimState(initSimulation(machine, newInput));
+    setSimState(initSimulation(machine, newInput, simState.speedMs));
   };
 
   const handleRunSim = () => {
     if (simState.status === 'accepted' || simState.status === 'rejected') {
-      const reset = initSimulation(machine, simState.inputString);
+      const reset = initSimulation(machine, simState.inputString, simState.speedMs);
       setSimState({ ...reset, status: 'running' });
     } else {
       setSimState((prev) => ({ ...prev, status: 'running' }));
@@ -151,7 +164,7 @@ export const App: React.FC = () => {
   };
 
   const handleResetSim = () => {
-    setSimState(initSimulation(machine, simState.inputString));
+    setSimState(initSimulation(machine, simState.inputString, simState.speedMs));
   };
 
   const handleSpeedChange = (speedMs: number) => {
@@ -167,6 +180,10 @@ export const App: React.FC = () => {
         onOpenImport={() => setImportExportModal({ isOpen: true, mode: 'import' })}
         onOpenExport={() => setImportExportModal({ isOpen: true, mode: 'export' })}
         currentExampleId={currentExampleId}
+        onOpenConvert={() => {
+          if (simState.status === 'running') handlePauseSim();
+          setIsLabOpen(true);
+        }}
       />
 
       <div className="flex-1 flex overflow-hidden">
@@ -181,11 +198,12 @@ export const App: React.FC = () => {
         <main className="flex-1 flex flex-col min-w-0 p-3 gap-3 overflow-hidden bg-slate-950">
           <div className="flex-1 min-h-[350px] relative">
             <FSMCanvas
+              key={canvasVersion}
               machine={machine}
               onUpdateMachine={handleUpdateMachine}
-              activeStateId={simState.currentStateId}
-              activeTransitionId={simState.activeTransitionId}
-              isRejectedState={simState.status === 'rejected'}
+              activeStateIds={simState.currentStateIds}
+              activeTransitionIds={simState.activeTransitionIds}
+              outcome={simState.status === 'accepted' || simState.status === 'rejected' ? simState.status : null}
             />
           </div>
 
@@ -266,6 +284,10 @@ export const App: React.FC = () => {
         onClose={() => setIsExamplesModalOpen(false)}
         onSelectExample={handleSelectExample}
       />
+
+      {isLabOpen && (
+        <ConversionLab machine={machine} onClose={() => setIsLabOpen(false)} onLoad={handleLoadConverted} />
+      )}
 
       <ImportExportModal
         isOpen={importExportModal.isOpen}

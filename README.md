@@ -5,7 +5,9 @@ StateSmith is an interactive web-based studio for designing, visualizing, analyz
 ## Features
 
 - **Visual FSM Designer:** Create and connect states and transitions using an interactive canvas.
-- **Machine Simulation:** Execute input sequences and observe state transitions step by step.
+- **Machine Simulation:** Execute input sequences and observe state transitions step by step. Non-deterministic machines and ε-moves are simulated by following every possible path at once.
+- **NFA to DFA:** Watch the subset construction build the DFA one transition at a time.
+- **DFA Minimisation:** Watch equivalent states get grouped and merged by partition refinement.
 - **Machine Analysis:** Inspect machine properties and analyze its structure.
 - **Transition Table:** View the machine's transitions in a structured tabular format.
 - **Example Machines:** Explore predefined FSM examples to understand different machine designs.
@@ -18,8 +20,8 @@ StateSmith is an interactive web-based studio for designing, visualizing, analyz
 - React
 - TypeScript
 - Vite
-- React Flow (`@xyflow/react`, if used in the project)
-- CSS
+- React Flow (`@xyflow/react`)
+- Tailwind CSS
 
 ## Getting Started
 
@@ -56,6 +58,22 @@ StateSmith is an interactive web-based studio for designing, visualizing, analyz
 
 5. Open the local URL displayed in the terminal.
 
+## Input Format
+
+- Single-character symbols can be typed together: `1101`.
+- Longer symbols are separated by commas: `Coin,Push,Coin`.
+- To add an ε-move, enter `ε` as the transition symbol.
+
+## Tests
+
+```bash
+npm test
+```
+
+The tests cover the simulator, every example machine, and both conversions. The conversions are checked against 300 generated NFAs to confirm that the accepted strings do not change. Tests need Node.js 22.6 or later.
+
+GitHub Actions runs lint, tests and a build on each push and pull request.
+
 ## Build
 
 To create a production build, run:
@@ -86,6 +104,7 @@ src/
 ├── data/
 ├── logic/
 └── types/
+tests/
 ```
 
 - `components/` — User interface components for designing, analyzing, and simulating machines.
@@ -99,4 +118,4 @@ StateSmith brings FSM design and execution into one interactive environment, mak
 
 ## Future Enhancements
 
-Potential improvements include support for additional automata models, enhanced machine analysis, and exporting simulation traces for documentation and testing.
+Potential improvements include support for additional automata models (such as pushdown automata), regular expression to NFA conversion, and exporting simulation traces.

@@ -26,10 +26,10 @@ export type SimulationStatus = 'idle' | 'running' | 'paused' | 'accepted' | 'rej
 
 export interface StepTrace {
   stepIndex: number;
-  currentStateId: string;
+  currentStateIds: string[]; // every state the machine can be in
   symbolProcessed: string | null; // null for step 0
-  transitionId: string | null;
-  nextStateId: string | null;
+  transitionIds: string[];
+  nextStateIds: string[];
   remainingInput: string;
   isAccepted: boolean | null;
   reason?: string;
@@ -37,10 +37,11 @@ export interface StepTrace {
 
 export interface SimulationState {
   inputString: string;
+  tokens: string[]; // the input split into symbols
   currentIndex: number;
-  currentStateId: string | null;
+  currentStateIds: string[];
   status: SimulationStatus;
-  activeTransitionId: string | null;
+  activeTransitionIds: string[];
   history: StepTrace[];
   speedMs: number;
   rejectionReason?: string;

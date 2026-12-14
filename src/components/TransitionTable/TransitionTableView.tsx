@@ -1,19 +1,16 @@
 import React from 'react';
 import type { FSMMachine } from '../../types/machine';
 import { Table } from 'lucide-react';
+import { EPSILON, getAlphabet, isEpsilonTransition } from '../../logic/automata';
 
 interface TransitionTableViewProps {
   machine: FSMMachine;
 }
 
 export const TransitionTableView: React.FC<TransitionTableViewProps> = ({ machine }) => {
-  const alphabetSet = new Set<string>();
-  machine.transitions.forEach((t) => {
-    t.symbols.forEach((s) => {
-      if (s.trim()) alphabetSet.add(s.trim());
-    });
-  });
-  const alphabet = Array.from(alphabetSet).sort();
+  const alphabet = getAlphabet(machine);
+  // ε-moves get their own column.
+  const columns = machine.transitions.some(isEpsilonTransition) ? [...alphabet, EPSILON] : alphabet;
 
   return (
     <div className="bg-slate-900 border border-slate-800 rounded-xl p-4 shadow-xl space-y-3 select-none">
@@ -33,7 +30,7 @@ export const TransitionTableView: React.FC<TransitionTableViewProps> = ({ machin
         <p className="text-xs text-slate-500 italic p-4 text-center bg-slate-950 rounded-lg border border-slate-800">
           No states in machine to display transition table.
         </p>
-      ) : alphabet.length === 0 ? (
+      ) : columns.length === 0 ? (
         <p className="text-xs text-amber-400/80 italic p-4 text-center bg-amber-500/10 rounded-lg border border-amber-500/20">
           No transition symbols defined yet. Add transitions to view the transition matrix.
         </p>
@@ -43,7 +40,7 @@ export const TransitionTableView: React.FC<TransitionTableViewProps> = ({ machin
             <thead>
               <tr className="bg-slate-950 text-slate-300 border-b border-slate-800">
                 <th className="p-2.5 border-r border-slate-800">State q ∈ Q</th>
-                {alphabet.map((sym) => (
+                {columns.map((sym) => (
                   <th key={sym} className="p-2.5 text-center border-r border-slate-800">
                     Input '{sym}'
                   </th>
@@ -75,9 +72,10 @@ export const TransitionTableView: React.FC<TransitionTableViewProps> = ({ machin
                       </div>
                     </td>
 
-                    {alphabet.map((sym) => {
+                    {columns.map((sym) => {
                       const transitionsForSymbol = machine.transitions.filter(
-                        (t) => t.source === state.id && t.symbols.includes(sym)
+                        (t) =>
+                          t.source === state.id && (sym === EPSILON ? isEpsilonTransition(t) : t.symbols.includes(sym))
                       );
 
                       if (transitionsForSymbol.length === 0) {

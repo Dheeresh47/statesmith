@@ -92,9 +92,9 @@ export const PRESET_EXAMPLES: MachineExample[] = [
     id: 'turnstile-machine',
     name: 'Simple Turnstile Machine',
     description: 'Simulates a turnstile barrier. Coins unlock it; pushing locks it back.',
-    defaultInput: 'Coin,Push,Coin,Push',
-    acceptedInputsSample: ['Coin,Push', 'Coin,Coin,Push'],
-    rejectedInputsSample: ['Push', 'Coin,Push,Push'],
+    defaultInput: 'Coin,Push,Coin',
+    acceptedInputsSample: ['Coin', 'Coin,Coin', 'Push,Coin'],
+    rejectedInputsSample: ['Push', 'Coin,Push', 'Coin,Push,Push'],
     machine: {
       initialStateId: 'Locked',
       acceptingStateIds: ['Unlocked'],

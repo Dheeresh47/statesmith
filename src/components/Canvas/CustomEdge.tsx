@@ -7,6 +7,7 @@ export interface CustomEdgeData {
   [key: string]: unknown;
   symbols: string[];
   isActive?: boolean;
+  activeColor?: string;
   isBiDirectional?: boolean;
   onEditSymbols?: (edgeId: string, newSymbols: string[]) => void;
   onDeleteEdge?: (edgeId: string) => void;
@@ -30,6 +31,7 @@ export const CustomEdge: React.FC<EdgeProps<any>> = memo(({
   const {
     symbols = [],
     isActive = false,
+    activeColor = '#38bdf8',
     isBiDirectional = false,
     onEditSymbols,
     onDeleteEdge,
@@ -112,7 +114,7 @@ export const CustomEdge: React.FC<EdgeProps<any>> = memo(({
         markerEnd={markerEnd}
         style={{
           ...style,
-          stroke: isActive ? '#38bdf8' : selected ? '#818cf8' : '#64748b',
+          stroke: isActive ? activeColor : selected ? '#818cf8' : '#64748b',
           strokeWidth: isActive ? 3.5 : selected ? 2.5 : 2,
         }}
         className={clsx(
@@ -120,6 +122,13 @@ export const CustomEdge: React.FC<EdgeProps<any>> = memo(({
           isActive && 'animated-edge-path drop-shadow-[0_0_8px_rgba(56,189,248,0.8)]'
         )}
       />
+
+      {/* A dot that travels along the transition being taken. */}
+      {isActive && (
+        <circle r={5} fill={activeColor} style={{ filter: `drop-shadow(0 0 6px ${activeColor})` }}>
+          <animateMotion dur="0.7s" repeatCount="indefinite" path={path} />
+        </circle>
+      )}
 
       <EdgeLabelRenderer>
         <div
@@ -160,11 +169,13 @@ export const CustomEdge: React.FC<EdgeProps<any>> = memo(({
                 className={clsx(
                   'px-2 py-0.5 rounded-full text-xs font-mono font-bold tracking-tight shadow-md border cursor-pointer select-none transition-all duration-200',
                   isActive
-                    ? 'bg-sky-500 text-slate-950 border-sky-300 ring-2 ring-sky-400/50 scale-110'
+                    ? 'text-slate-950 border-white/40 scale-110'
                     : selected
                     ? 'bg-indigo-600 text-white border-indigo-400 ring-2 ring-indigo-500/50'
                     : 'bg-slate-900/90 text-slate-200 border-slate-700 hover:border-slate-500 hover:text-white'
                 )}
+                // The label takes the same colour as the path: blue, green or red.
+                style={isActive ? { backgroundColor: activeColor, boxShadow: `0 0 10px ${activeColor}` } : undefined}
                 title="Click to edit transition symbols"
               >
                 {formattedLabel}

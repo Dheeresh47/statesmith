@@ -9,7 +9,7 @@ export interface StateNodeData {
   isInitial: boolean;
   isAccepting: boolean;
   isActive?: boolean;
-  isRejectedState?: boolean;
+  outcome?: 'accepted' | 'rejected' | null;
   onSetInitial?: (id: string) => void;
   onToggleAccepting?: (id: string) => void;
   onRename?: (id: string, newName: string) => void;
@@ -22,7 +22,7 @@ export const StateNode: React.FC<NodeProps<any>> = memo(({ id, data, selected })
     isInitial,
     isAccepting,
     isActive,
-    isRejectedState,
+    outcome,
     onSetInitial,
     onToggleAccepting,
     onRename,
@@ -32,6 +32,8 @@ export const StateNode: React.FC<NodeProps<any>> = memo(({ id, data, selected })
   const [isEditing, setIsEditing] = useState(false);
   const [editName, setEditName] = useState(name);
   const [showMenu, setShowMenu] = useState(false);
+  const isRejected = outcome === 'rejected';
+  const isSuccess = outcome === 'accepted';
 
   const handleSaveName = (e: React.FormEvent) => {
     e.preventDefault();
@@ -68,8 +70,9 @@ export const StateNode: React.FC<NodeProps<any>> = memo(({ id, data, selected })
       <div
         className={clsx(
           'w-16 h-16 rounded-full flex items-center justify-center relative font-mono text-base font-bold shadow-lg transition-all duration-300 select-none cursor-pointer',
-          isActive && !isRejectedState && 'bg-sky-950 text-sky-200 border-2 border-sky-400 ring-4 ring-sky-500/40 scale-110 shadow-sky-500/50 animate-active-node z-20',
-          isActive && isRejectedState && 'bg-rose-950 text-rose-200 border-2 border-rose-500 ring-4 ring-rose-500/40 scale-110 shadow-rose-500/50 z-20',
+          isActive && isSuccess && 'bg-emerald-950 text-emerald-200 border-2 border-emerald-400 ring-4 ring-emerald-500/40 scale-110 shadow-emerald-500/50 animate-success-node z-20',
+          isActive && !isRejected && !isSuccess && 'bg-sky-950 text-sky-200 border-2 border-sky-400 ring-4 ring-sky-500/40 scale-110 shadow-sky-500/50 animate-active-node z-20',
+          isActive && isRejected && 'bg-rose-950 text-rose-200 border-2 border-rose-500 ring-4 ring-rose-500/40 scale-110 shadow-rose-500/50 z-20',
           selected && !isActive && 'border-2 border-indigo-400 ring-2 ring-indigo-500/50 shadow-indigo-500/30 scale-105',
           !isActive && !selected && 'bg-slate-900 border-2 border-slate-700 text-slate-200 hover:border-slate-500 hover:shadow-slate-700/50'
         )}
@@ -78,7 +81,7 @@ export const StateNode: React.FC<NodeProps<any>> = memo(({ id, data, selected })
           <div
             className={clsx(
               'absolute inset-1 rounded-full border-2 pointer-events-none transition-colors duration-200',
-              isActive && !isRejectedState ? 'border-sky-300' : isActive && isRejectedState ? 'border-rose-400' : 'border-indigo-400/90'
+              !isActive ? 'border-indigo-400/90' : isSuccess ? 'border-emerald-300' : isRejected ? 'border-rose-400' : 'border-sky-300'
             )}
           />
         )}
